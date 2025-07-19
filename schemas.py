@@ -6,7 +6,7 @@ pet = {
             "type": "integer"
         },
         "name": {
-            "type": "integer"
+            "type": "string" #Fixed buy, changed type to string from integer
         },
         "type": {
             "type": "string",
@@ -15,6 +15,19 @@ pet = {
         "status": {
             "type": "string",
             "enum": ["available", "sold", "pending"]
+        },
+    }
+}
+
+order = {
+    "type": "object",
+    "required": ["id", "pet_id"],
+    "properties": {
+        "id": {
+            "type": "string",
+        },
+        "pet_id": {
+            "type": "integer"
         },
     }
 }

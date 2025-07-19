@@ -20,7 +20,7 @@ pet_model = api.model('Pet', {
 
 order_model = api.model('Order', {
     'id': fields.String(readonly=True, description='The order ID'),
-    'pet_id': fields.Integer(required=True, description='The ID of the pet')
+    'pet_id': fields.Integer(required=True, description='The ID of the pet'),
 })
 
 order_update_model = api.model('OrderUpdate', {
