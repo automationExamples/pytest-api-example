@@ -14,10 +14,12 @@ def test_pet_schema():
 
     response = api_helpers.get_api_data(test_endpoint)
 
-    assert response.status_code == 200
-
+    assert response.status_code == 200, f"Expected 200 but, got {response.status_code}"
     # Validate the response schema against the defined schema in schemas.py
-    validate(instance=response.json(), schema=schemas.pet)
+    try:
+        validate(instance=response.json(), schema=schemas.pet)
+    except Exception as e:
+        raise AssertionError(f"schema validation failed: {e}")
 
 '''
 TODO: Finish this test by...
@@ -26,7 +28,7 @@ TODO: Finish this test by...
 3) Validate the 'status' property in the response is equal to the expected status
 4) Validate the schema for each object in the response
 '''
-@pytest.mark.parametrize("status", [("available")])
+@pytest.mark.parametrize("status", ["available", "pending", "sold"]) # added parameterization
 def test_find_by_status_200(status):
     test_endpoint = "/pets/findByStatus"
     params = {
@@ -34,13 +36,24 @@ def test_find_by_status_200(status):
     }
 
     response = api_helpers.get_api_data(test_endpoint, params)
-    # TODO...
+   
+    assert response.status_code == 200, f"Expected 200 but, got {response.status_code}"
+
+
+    for pet in response.json():
+        assert pet["status"] == status
+        try:
+            validate(instance=pet, schema=schemas.pet)
+        except Exception as e:
+            raise AssertionError(f"Schema validation failed for pet: {e}")
 
 '''
 TODO: Finish this test by...
 1) Testing and validating the appropriate 404 response for /pets/{pet_id}
 2) Parameterizing the test for any edge cases
 '''
-def test_get_by_id_404():
-    # TODO...
-    pass
+@pytest.mark.parametrize("pet_id", [-1, 0, 1, 999])
+def test_get_by_id_404(pet_id):
+    test_endpoint = f"/pets/{pet_id}"
+    response = api_helpers.get_api_data(test_endpoint)
+    assert response.status_code == 404, f"Expected 404 but, got {response.status_code}"
