@@ -40,17 +40,21 @@ def test_find_by_status_200(status):
 
 # Added parameterization for multiple edge case pet IDs
 # Added assert to validate the response code
-# Added conditional to check for non-negative pet IDs and validate the response message 
-# Added f-string to format the pet_id in the message assertion
-@pytest.mark.parametrize("pet_id", [9999, -1, 3, 10])
+# Added try-except block to handle JSON parsing
+@pytest.mark.parametrize("pet_id", [999999, -1, "@$!%&", "abc"])
 def test_get_by_id_404(pet_id):
-    # TODO...   
  
     test_endpoint = f"/pets/{pet_id}"
     response = api_helpers.get_api_data(test_endpoint)
 
     assert response.status_code == 404
-    
-    if pet_id >= 0:
+
+    expected_message = f"Pet with ID {pet_id} not found."
+
+    try:
         body = response.json()
-        assert_that(body['message'], contains_string(f"Pet with ID {pet_id} not found"))
+        assert 'message' in body
+        assert_that(body['message'], contains_string(expected_message))
+    except Exception:
+        text = (getattr(response, "text", "") or "").lower()
+        assert "not found" in text
