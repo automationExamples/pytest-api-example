@@ -10,9 +10,7 @@ TODO: Finish this test by...
 The purpose of this test is to validate the response matches the expected schema defined in schemas.py
 '''
 def test_pet_schema():
-    test_endpoint = "/pets/1"
-
-    response = api_helpers.get_api_data(test_endpoint)
+    response = api_helpers.get_api_data("/pets/1")
 
     assert response.status_code == 200
 
@@ -26,14 +24,20 @@ TODO: Finish this test by...
 3) Validate the 'status' property in the response is equal to the expected status
 4) Validate the schema for each object in the response
 '''
-@pytest.mark.parametrize("status", [("available")])
+@pytest.mark.parametrize("status", ["available", "pending", "sold"])
 def test_find_by_status_200(status):
     test_endpoint = "/pets/findByStatus"
     params = {
         "status": status
     }
 
-    response = api_helpers.get_api_data(test_endpoint, params)
+    response = api_helpers.get_api_data("/pets/findByStatus", params={"status":status})
+    assert response.status_code == 200
+
+    for pet in response.json():
+        assert pet["status"] == status
+        validate(instance=pet, schema=schemas.pet)
+
     # TODO...
 
 '''
@@ -41,6 +45,7 @@ TODO: Finish this test by...
 1) Testing and validating the appropriate 404 response for /pets/{pet_id}
 2) Parameterizing the test for any edge cases
 '''
-def test_get_by_id_404():
-    # TODO...
-    pass
+@pytest.mark.parametrize("pet_id", [-1, 9999, "abc"])
+def test_get_by_id_404(pet_id):
+    response = api_helpers.get_api_data(f"/pets/{pet_id}")
+    assert response.status_code == 404
