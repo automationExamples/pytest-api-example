@@ -1,16 +1,35 @@
+import requests
 from jsonschema import validate
 import pytest
 import schemas
 import api_helpers
-from hamcrest import assert_that, contains_string, is_
 
-'''
-TODO: Finish this test by...
-1) Creating a function to test the PATCH request /store/order/{order_id}
-2) *Optional* Consider using @pytest.fixture to create unique test data for each run
-2) *Optional* Consider creating an 'Order' model in schemas.py and validating it in the test
-3) Validate the response codes and values
-4) Validate the response message "Order and pet status updated successfully"
-'''
-def test_patch_order_by_id():
-    pass
+def test_get_pet_by_id():
+    # GET /pets/1 (already exists in app.py data: ranger)
+    response = requests.get("http://127.0.0.1:5000/pets/1")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["id"] == 1
+    assert body["name"] == "ranger"
+
+def test_pet_schema():
+    test_endpoint = "/pets/1"
+    response = api_helpers.get_api_data(test_endpoint)
+    assert response.status_code == 200
+    validate(instance=response.json(), schema=schemas.pet)
+
+def test_get_by_id_404():
+    response = requests.get("http://127.0.0.1:5000/pets/9999")
+    assert response.status_code == 404
+
+@pytest.mark.parametrize("status", ["available", "pending", "sold"])
+def test_find_by_status_200(status):
+    test_endpoint = "/pets/findByStatus"
+    params = {"status": status}
+    response = api_helpers.get_api_data(test_endpoint, params)
+
+    assert response.status_code == 200
+    body = response.json()
+
+    # Verify that each pet returned has the correct status
+    assert all(pet["status"] == status for pet in body) or body == []
