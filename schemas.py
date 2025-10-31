@@ -6,7 +6,7 @@ pet = {
             "type": "integer"
         },
         "name": {
-            "type": "integer"
+            "type": "string" #The type for name was originally set to integer, corrected it to be set to string
         },
         "type": {
             "type": "string",
