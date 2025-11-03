@@ -13,4 +13,17 @@ TODO: Finish this test by...
 4) Validate the response message "Order and pet status updated successfully"
 '''
 def test_patch_order_by_id():
-    pass
+
+    post_endpoint = f"/store/order/"
+
+    post_response = api_helpers.post_api_data(endpoint=post_endpoint, data={
+        "pet_id": 0
+    })
+
+    patch_endpoint = "/store/order/0"
+    patch_response = api_helpers.patch_api_data(endpoint=patch_endpoint, data={
+        "status": "available",
+        "id": 0
+    })
+
+    assert patch_response.message == "Order and pet status updated successfully"
