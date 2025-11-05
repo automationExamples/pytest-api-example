@@ -1,0 +1,22 @@
+  Bugs Encountered and Solutions
+First_Bug: In schemas.py, the “name” field was set as an integer
+First_Solution: API actually returns it as a string. I updated the schema to match the API.
+
+Second_Bug: Schema validation errors due to missing required fields and incorrect field types
+Second_Solution: Updated order schema to:
+                  Make status field optional
+                  Handle UUID strings for order IDs
+                  Allow additional properties
+        
+Third_Bug: Different response formats (HTML vs JSON) for invalid pet IDs (-1, 999999, 0.5)
+Third_Solution:  Added better error handling in tests to support both content types
+
+Fourth_Bug: Unable to verify order updates due to missing GET endpoint for /store/order/{order_id}
+Fourth_Solution: Implemented alternative validation by checking pet status instead
+
+
+Fifth_Bug: In-memory data causing test interference when updating pet statuses
+Fifth_Solution:  Implemented fixture create_order to ensure fresh test data for each run
+
+Sixth_Bug: PATCH requests failing due to missing required fields
+Sixth_Solution: Include pet_id in PATCH payload to maintain data integrity
