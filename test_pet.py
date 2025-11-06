@@ -11,36 +11,52 @@ The purpose of this test is to validate the response matches the expected schema
 '''
 def test_pet_schema():
     test_endpoint = "/pets/1"
-
     response = api_helpers.get_api_data(test_endpoint)
-
+    
     assert response.status_code == 200
 
     # Validate the response schema against the defined schema in schemas.py
     validate(instance=response.json(), schema=schemas.pet)
 
-'''
-TODO: Finish this test by...
-1) Extending the parameterization to include all available statuses
-2) Validate the appropriate response code
-3) Validate the 'status' property in the response is equal to the expected status
-4) Validate the schema for each object in the response
-'''
-@pytest.mark.parametrize("status", [("available")])
+# '''
+# TODO: Finish this test by...
+# 1) Extending the parameterization to include all available statuses
+# 2) Validate the appropriate response code
+# 3) Validate the 'status' property in the response is equal to the expected status
+# 4) Validate the schema for each object in the response
+# '''
+@pytest.mark.parametrize("status", ["available"])
 def test_find_by_status_200(status):
     test_endpoint = "/pets/findByStatus"
-    params = {
-        "status": status
-    }
+    params = {"status": status}
+    
+    response = api_helpers.get_api_data(test_endpoint, params=params)
 
-    response = api_helpers.get_api_data(test_endpoint, params)
-    # TODO...
+    assert response.status_code == 200, f"Expected 200 but got {response.status_code}"
+    
+    pets = response.json()
 
-'''
-TODO: Finish this test by...
-1) Testing and validating the appropriate 404 response for /pets/{pet_id}
-2) Parameterizing the test for any edge cases
-'''
-def test_get_by_id_404():
-    # TODO...
-    pass
+    assert isinstance(pets, list), "Expected response to be a list"
+
+    for pet in pets:
+        validate(instance=pet, schema=schemas.pet)
+        assert pet["status"] == status
+
+
+# '''
+# TODO: Finish this test by...
+# 1) Testing and validating the appropriate 404 response for /pets/{pet_id}
+# 2) Parameterizing the test for any edge cases
+# '''
+@pytest.mark.parametrize("invalid_id", [10, 99, 999])
+def test_get_by_id_404(invalid_id):
+  
+
+    test_endpoint = f"/pets/{invalid_id}"
+    response = api_helpers.get_api_data(test_endpoint)
+
+   
+    assert response.status_code == 404, f"Expected 404 but got {response.status_code}"
+
+    
+    assert_that(response.text, contains_string("Pet with ID"))
