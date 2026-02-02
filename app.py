@@ -24,7 +24,7 @@ order_model = api.model('Order', {
 })
 
 order_update_model = api.model('OrderUpdate', {
-    'status': fields.String(description='The pet status', enum=PET_STATUS)
+    'status': fields.String(description='The pet status', enum=PET_STATUS) # order_update_model doesn’t mark status as required, but patch logic expects it exists.
 })
 
 # Namespaces
@@ -97,8 +97,16 @@ class PetFindByStatus(Resource):
     def get(self):
         """Find pets by status"""
         status = request.args.get('status')
+
+          # If status is missing or empty -< return 400 with clear message
+        if not status:
+            api.abort(400, 'Status query parameter is required and cannot be empty') # added for clarity
+
+         # If status is invalid -> return 400 with clear message
+
         if status not in PET_STATUS:
-            api.abort(400, 'Invalid pet status {status}')
+            api.abort(400, f'Invalid pet status {status}') # f-string added for clarity
+
         if status:
             filtered_pets = [pet for pet in pets if pet['status'] == status]
             return filtered_pets
@@ -167,4 +175,6 @@ class OrderUpdateResource(Resource):
         return {"message": "Order and pet status updated successfully"}
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(host="127.0.0.1", port=5001, debug=True)
+
+

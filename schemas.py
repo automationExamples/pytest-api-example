@@ -1,3 +1,4 @@
+#schemas.py
 pet = {
     "type": "object",
     "required": ["name", "type"],
@@ -6,7 +7,7 @@ pet = {
             "type": "integer"
         },
         "name": {
-            "type": "integer"
+            "type": "string" # TODO: Fix the type to "string" it was incorrectly typed as "integer"
         },
         "type": {
             "type": "string",
@@ -16,5 +17,14 @@ pet = {
             "type": "string",
             "enum": ["available", "sold", "pending"]
         },
+    }
+}
+
+order = {
+    "type": "object",
+    "required": ["id", "pet_id"],
+    "properties": {
+        "id": {"type": "string"},
+        "pet_id": {"type": "integer"}
     }
 }

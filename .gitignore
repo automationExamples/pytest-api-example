@@ -5,3 +5,15 @@ pet_scratch.py
 store_scratch.py
 report.html
 style.css
+
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# IDE specific files
+.vscode/
+.idea/  
+
+# MacOS specific files
+.DS_Store
