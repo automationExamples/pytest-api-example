@@ -34,9 +34,11 @@ Python, Pylance, autopep8
 python app.py
 ```
 * Once it is running, you can access the SwaggerUI in a browser via http://localhost:5000 OR http://127.0.0.1:5000
-* To run the test, use the following command. When the tests complete, a 'report.html' is generated
+* To run the test, use the following command. When the tests complete, a 'report.html' is generated(Please run the 2nd command for the html test)
 ```bash
 pytest -v --html=report.html
+python -m pytest -v --html=report.html
+
 ```
 * It is not expected that you complete every task, however, please give your best effort 
 * You will be scored based on your ability to complete the following tasks:
