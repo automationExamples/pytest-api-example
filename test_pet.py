@@ -35,12 +35,39 @@ def test_find_by_status_200(status):
 
     response = api_helpers.get_api_data(test_endpoint, params)
     # TODO...
+    # Validate response code
+    assert_that(response.status_code, is_(200))
+    response_json = response.json()
+
+    # Ensure reponse is a list
+    assert_that(isinstance(response_json, list), is_(True))
+
+    # Validate each pet in the response
+    for pet in response_json:
+        # Validate the 'status' property
+        assert_that(pet.get("status"), is_(status))
+        # Validate the schema
+        validate(instance=pet, schema=schemas.pet)
+
 
 '''
 TODO: Finish this test by...
 1) Testing and validating the appropriate 404 response for /pets/{pet_id}
 2) Parameterizing the test for any edge cases
 '''
-def test_get_by_id_404():
+
+@pytest.mark.parametrize("pet_id", [-1, 999999, "invalid"])
+def test_get_by_id_404(pet_id):
     # TODO...
-    pass
+    test_endpoint = f"/pets/{pet_id}"
+    response = api_helpers.get_api_data(test_endpoint)
+
+    # Validate response code
+    assert_that(response.status_code, is_(404))
+    content_type = response.headers.get("Content-Type", "")
+
+    if "application/json" in content_type:
+        response_json = response.json()
+        if "message" in response_json:
+            assert_that(response_json["message"].lower(), contains_string("not found"))
+    
