@@ -4,4 +4,5 @@ test_scratch.py
 pet_scratch.py
 store_scratch.py
 report.html
-style.css
+style.cssvenv/
+venv/
