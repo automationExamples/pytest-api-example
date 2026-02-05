@@ -4,7 +4,6 @@ import schemas
 import api_helpers
 from hamcrest import assert_that, contains_string, is_
 import uuid
-import time
 
 '''
 TODO: Finish this test by...
