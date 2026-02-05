@@ -6,7 +6,7 @@ pet = {
             "type": "integer"
         },
         "name": {
-            "type": "integer"
+            "type": "string"
         },
         "type": {
             "type": "string",
@@ -17,4 +17,22 @@ pet = {
             "enum": ["available", "sold", "pending"]
         },
     }
+}
+
+order = {
+    "type": "object",
+    "required": ["id", "pet_id"],
+    "properties": {
+        "id": {"type": "string"},
+        "pet_id": {"type": "integer"},
+    },
+    "additionalProperties": True
+}
+order_patch_response = {
+    "type": "object",
+    "required": ["message"],
+    "properties": {
+        "message": {"type": "string"},
+    },
+    "additionalProperties": True
 }
