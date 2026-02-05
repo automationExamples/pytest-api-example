@@ -168,6 +168,7 @@ A- API returns HTTP 200
 - Response body is an empty JSON object:
 ```json
 {}
+```
 
 **Expected Result:**  
 Error response should be concise and free of internal routing details, for example:
