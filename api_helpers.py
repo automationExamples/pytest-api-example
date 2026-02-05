@@ -4,6 +4,8 @@ base_url = 'http://localhost:5000'
 
 # GET requests
 def get_api_data(endpoint, params = {}):
+    if params is None:
+        params = {}
     response = requests.get(f'{base_url}{endpoint}', params=params)
     return response
 
