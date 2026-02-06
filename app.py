@@ -53,8 +53,6 @@ orders = {}
 Pet Namespace
 '''
 # Get a list of all pets
-
-
 @pet_ns.route('/')
 class PetList(Resource):
     @pet_ns.doc('list_pets')
@@ -88,6 +86,15 @@ class Pet(Resource):
         if pet is not None:
             return pet
         api.abort(404, f"Pet with ID {pet_id} not found")
+    # Pet delete function
+    @pet_ns.doc('delete_pet')
+    @pet_ns.response(204, 'Pet deleted successfully')
+    @pet_ns.response(404, 'Pet not found')
+    def delete(self, pet_id):
+        """Delete a pet by ID"""
+        global pets
+        pets = [pet for pet in pets if pet['id'] != pet_id]
+        return {"message": f"Pet {pet_id} sucessfully deleted"}, 204
 
 @pet_ns.route('/findByStatus')
 @pet_ns.param('status', 'The status of the pets to find')
@@ -165,6 +172,17 @@ class OrderUpdateResource(Resource):
 
 
         return {"message": "Order and pet status updated successfully"}
+    
+    # Delete pet order
+    @store_ns.doc('delete_order')
+    @store_ns.response(204, 'Order deleted successfully')
+    @store_ns.response(404, 'Order not found')
+    def delete(self, order_id):
+        """Delete an existing order"""
+        if order_id in orders:
+            del orders[order_id]
+            return {"message": f"Order {order_id} sucessfully deleted"}, 204  # No content response
+        api.abort(404, "Order not found")
 
 if __name__ == '__main__':
     app.run(debug=True)
