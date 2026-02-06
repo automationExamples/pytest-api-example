@@ -39,6 +39,20 @@ def test_find_by_status_200(status):
     res_status_code = response.status_code
     assert_that(res_status_code, is_(200), f'Response Failed with code: {response.status_code}')
 
+    # preset variables for validation
+    test_pets = response.json()
+    test_schema = schemas.pet
+
+    for pet in test_pets:
+        # validate pet status == expected status
+        assert_that(pet["status"], contains_string(status), f'Unexpected status for pet: {pet}')
+
+        # Validate schema
+        try:
+            validate(instance=pet, schema=test_schema)
+        except Exception as e:
+            assert_that(True, is_(False), f'Schema Validation error {e}')
+
 '''
 TODO: Finish this test by...
 1) Testing and validating the appropriate 404 response for /pets/{pet_id}
