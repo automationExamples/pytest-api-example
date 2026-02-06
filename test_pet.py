@@ -34,7 +34,10 @@ def test_find_by_status_200(status):
     }
 
     response = api_helpers.get_api_data(test_endpoint, params)
-    # TODO...
+    
+    # validate response code
+    res_status_code = response.status_code
+    assert_that(res_status_code, is_(200), f'Response Failed with code: {response.status_code}')
 
 '''
 TODO: Finish this test by...
