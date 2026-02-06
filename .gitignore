@@ -1,7 +1,4 @@
-__pycache__
-.pytest_cache
-test_scratch.py
-pet_scratch.py
-store_scratch.py
+__pycache__/
+.pytest_cache/
+.DS_Store
 report.html
-style.css
