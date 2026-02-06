@@ -58,9 +58,17 @@ TODO: Finish this test by...
 1) Testing and validating the appropriate 404 response for /pets/{pet_id}
 2) Parameterizing the test for any edge cases
 '''
-def test_get_by_id_404():
-    test_endpoint = '/pets/foo'
+@pytest.mark.parametrize("pet_id", [999999, -1, "", "1", "foo", -1, False, [], {"example": "bar"}, None])
+def test_get_by_id_404(pet_id):
+    test_endpoint = None
 
+    # check if pet_id is int, configure endpoint to none for consistent fail
+    if isinstance(pet_id, int):
+        test_endpoint = f'/pets/{pet_id}'
+    else:
+        test_endpoint = f'/pets/{None}'
+
+    # get response and check for 404
     response = api_helpers.get_api_data(test_endpoint)
     res_status_code = response.status_code
-    assert_that(res_status_code, is_(404), f'Expected 404 failed with code: {res_status_code} for id')
+    assert_that(res_status_code, is_(404), f'Expected 404 failed with code: {res_status_code} for id: {pet_id}')
