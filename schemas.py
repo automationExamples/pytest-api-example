@@ -18,3 +18,27 @@ pet = {
         },
     }
 }
+
+order = {
+  "type": "object",
+  "required": ["id", "pet_id"],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "pet_id": {
+      "type": "integer"
+    }
+  }
+}
+
+order_update = {
+  "type": "object",
+  "required": ["status"],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["available", "sold", "pending"]
+    }
+  }  
+}
