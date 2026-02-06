@@ -1,0 +1,20 @@
+Bugs Found During Testing
+Here are the bugs I discovered and fixed:
+
+1. Schema Validation Bug in schemas.py
+Issue: The pet schema defined "name" as type "integer" instead of "string"
+Impact: test_pet_schema would fail because pet names like "snowball", "ranger", "flippy" are strings, not integers
+Fixed: Changed to "type": "string"
+2. Port Conflict with macOS AirPlay Receiver
+Issue: Port 5000 was blocked by macOS AirPlay Receiver, returning 403 Forbidden errors
+Impact: All API tests would fail with 403 status codes instead of connecting to the Flask app
+Fixed: Updated app and tests to use port 5001
+3. Test Data State Mutation Issue in test_store.py
+Issue: The fixture tried to create an order for pet_id 2, but after the first test run, that pet's status became "pending" (no longer available)
+Impact: On subsequent test runs, the API would return an error message instead of creating an order, causing a KeyError when accessing the 'id' field
+Severity: Test would pass once, then fail on all subsequent runs
+Fixed: Made the fixture resilient by trying multiple pet IDs (0 and 2) and checking if the order was created successfully
+4. Potential Issue: Test Isolation
+Issue: Tests modify API state (creating orders, changing pet statuses), affecting subsequent test runs
+Note: The tests expect a fresh database state. Multiple consecutive runs can cause failures
+Recommendation: Consider adding a setup/teardown to reset pet statuses between test runs, or using a separate test database
