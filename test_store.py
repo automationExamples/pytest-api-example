@@ -12,5 +12,26 @@ TODO: Finish this test by...
 3) Validate the response codes and values
 4) Validate the response message "Order and pet status updated successfully"
 '''
-def test_patch_order_by_id():
-    pass
+@pytest.fixture
+def create_order():
+    # Find an available pet
+    response = api_helpers.get_api_data("/pets/findByStatus", {"status": "available"})
+    pets = response.json()
+    assert pets, "No available pets to order."
+    pet = pets[0]
+    # Place an order for the pet
+    order_data = {"pet_id": pet["id"]}
+    response = api_helpers.post_api_data("/store/order", order_data)
+    assert response.status_code == 201
+    order = response.json()
+    return order
+
+def test_patch_order_by_id(create_order):
+    order = create_order
+    order_id = order["id"]
+    patch_data = {"status": "sold"}
+    response = api_helpers.patch_api_data(f"/store/order/{order_id}", patch_data)
+    assert response.status_code == 200
+    resp_json = response.json()
+    assert resp_json["message"] == "Order and pet status updated successfully"
+    
