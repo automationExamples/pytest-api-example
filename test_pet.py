@@ -59,5 +59,8 @@ TODO: Finish this test by...
 2) Parameterizing the test for any edge cases
 '''
 def test_get_by_id_404():
-    # TODO...
-    pass
+    test_endpoint = '/pets/foo'
+
+    response = api_helpers.get_api_data(test_endpoint)
+    res_status_code = response.status_code
+    assert_that(res_status_code, is_(404), f'Expected 404 failed with code: {res_status_code} for id')
