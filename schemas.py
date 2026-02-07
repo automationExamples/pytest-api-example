@@ -1,12 +1,12 @@
 pet = {
     "type": "object",
-    "required": ["name", "type"],
+    "required": ["id", "name", "type", "status"],
     "properties": {
         "id": {
             "type": "integer"
         },
         "name": {
-            "type": "integer"
+            "type": "string"
         },
         "type": {
             "type": "string",
@@ -17,4 +17,15 @@ pet = {
             "enum": ["available", "sold", "pending"]
         },
     }
+}
+
+order = {
+    "type": "object",
+    "required": ["id", "pet_id"],
+    "properties": {
+        "id": {"type": "string"},
+        "pet_id": {"type": "integer"},
+        "status": {"type": "string", "enum": ["available", "sold", "pending"]}
+    },
+    "additionalProperties": True
 }
