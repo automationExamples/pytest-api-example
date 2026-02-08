@@ -13,6 +13,7 @@ def test_pet_schema():
     test_endpoint = "/pets/1"
 
     response = api_helpers.get_api_data(test_endpoint)
+    print(response)
 
     assert response.status_code == 200
 
@@ -34,13 +35,30 @@ def test_find_by_status_200(status):
     }
 
     response = api_helpers.get_api_data(test_endpoint, params)
-    # TODO...
+    
+    # Validate response code
+    assert response.status_code == 200
+
+    # Validate 'status' property in response is equal to expected status
+    for pet in response.json():
+        assert pet['status'] == status
+
+    # Validate the schema in response
+    for pet in response.json():
+        validate(instance=pet, schema=schemas.pet)
 
 '''
 TODO: Finish this test by...
 1) Testing and validating the appropriate 404 response for /pets/{pet_id}
 2) Parameterizing the test for any edge cases
 '''
-def test_get_by_id_404():
+@pytest.mark.parametrize("pet_id", [(-1),(9999),(3)])
+def test_get_by_id_404(pet_id):
     # TODO...
-    pass
+    test_endpoint = f"/pets/{pet_id}"
+
+    response = api_helpers.get_api_data(test_endpoint)
+
+    # Validate response code is 404
+    assert response.status_code == 404
+
