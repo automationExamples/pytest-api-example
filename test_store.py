@@ -13,4 +13,26 @@ TODO: Finish this test by...
 4) Validate the response message "Order and pet status updated successfully"
 '''
 def test_patch_order_by_id():
-    pass
+    #Create a new order (you can use the POST endpoint for this)
+    new_order_data = {
+        "pet_id": 0,  # use a pet that is available (id 0)
+        "quantity": 1,
+        "status": "pending"
+    }
+    post_response = api_helpers.post_api_data('/store/order', new_order_data)
+    assert_that(post_response.status_code, is_(201))
+    created_order = post_response.json()
+    order_id = created_order['id']
+    # Validate created order schema
+    validate(instance=created_order, schema=schemas.order)
+
+    #Update the order status using PATCH
+    update_data = {
+        "status": "sold"
+    }
+    patch_response = api_helpers.patch_api_data(f'/store/order/{order_id}', update_data)
+    
+    #Validate the response
+    assert_that(patch_response.status_code, is_(200))
+    response_json = patch_response.json()
+    assert_that(response_json['message'], contains_string("Order and pet status updated successfully"))
