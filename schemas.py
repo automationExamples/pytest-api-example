@@ -6,7 +6,7 @@ pet = {
             "type": "integer"
         },
         "name": {
-            "type": "integer"
+            "type": "string"
         },
         "type": {
             "type": "string",
@@ -16,5 +16,14 @@ pet = {
             "type": "string",
             "enum": ["available", "sold", "pending"]
         },
+    }
+}
+
+order = {
+    "type": "object",
+    "required": ["id", "pet_id", "quantity", "status"],
+    "properties": {
+        "id": {"type": "integer"},
+        "pet_id": {"type": "integer"},
     }
 }

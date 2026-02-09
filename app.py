@@ -44,6 +44,9 @@ pets = [
     },
     {
         'id': 2, 'name': 'flippy', 'type': 'fish', 'status': 'available'
+    },
+    {
+        'id': 3, 'name': 'bubbles', 'type': 'fish', 'status': 'sold'
     }
 ]
 
