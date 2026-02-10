@@ -1,0 +1,8 @@
+flask
+flask_restx
+pytest
+requests
+jsonschema
+pytest
+pytest-html
+

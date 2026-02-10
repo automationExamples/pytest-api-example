@@ -1,7 +1,11 @@
-__pycache__
-.pytest_cache
-test_scratch.py
-pet_scratch.py
-store_scratch.py
+__pycache__/
+*.py[cod]
+*$py.class
+htmlcov/
+.pytest_cache/
+.coverage
+.venv
+env/
+venv/
 report.html
-style.css
+assets/style.css
