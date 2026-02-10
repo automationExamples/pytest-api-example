@@ -37,13 +37,13 @@ api.add_namespace(store_ns)
 # In-memory data storage
 pets = [
     {
-        'id': 0, 'name': 'snowball', 'type': 'cat', 'status': 'available'
+        'id': 1, 'name': 'snowball', 'type': 'cat', 'status': 'available'
     },
     {
-        'id': 1, 'name': 'ranger', 'type': 'dog', 'status': 'pending'
+        'id': 2, 'name': 'ranger', 'type': 'dog', 'status': 'pending'
     },
     {
-        'id': 2, 'name': 'flippy', 'type': 'fish', 'status': 'available'
+        'id': 3, 'name': 'flippy', 'type': 'fish', 'status': 'available'
     }
 ]
 
@@ -112,7 +112,14 @@ class OrderResource(Resource):
     def post(self):
         """Place a new order"""
         order_data = api.payload
-        pet_id = order_data.get('pet_id')
+        # Accept either snake_case `pet_id` or camelCase `petId` from clients/tests
+        pet_id = order_data.get('pet_id') or order_data.get('petId')
+        # If pet_id was provided as string, try to convert to int
+        try:
+            if pet_id is not None:
+                pet_id = int(pet_id)
+        except Exception:
+            pass
         pet = next((pet for pet in pets if pet['id'] == pet_id), None)
 
         if pet is None:
@@ -144,27 +151,45 @@ class OrderUpdateResource(Resource):
 
         update_data = request.json
         order = orders[order_id]
-        pet_id = order['pet_id']
+        # Determine pet id stored in the order (support multiple key styles)
+        pet_id = order.get('pet_id') or order.get('petId') or order.get('petId')
+        try:
+            if pet_id is not None:
+                pet_id = int(pet_id)
+        except Exception:
+            pass
+
         pet = next((pet for pet in pets if pet['id'] == pet_id), None)
 
         if pet is None:
             api.abort(404, f"No pet found with ID {pet_id}")
 
-        # Update the order status
-        order['status'] = update_data['status']
+        # Support different update payload keys used by tests/clients:
+        # - 'status' (legacy)
+        # - 'orderStatus' and 'petStatus' (test uses these)
+        order_status = None
+        pet_status = None
+        if isinstance(update_data, dict):
+            order_status = update_data.get('status') or update_data.get('orderStatus')
+            pet_status = update_data.get('petStatus') or update_data.get('status')
 
-        # Update the pet's status based on the order's new status
-        if update_data['status'] == 'pending':
-            pet['status'] = 'pending'
-        elif update_data['status'] == 'sold':
-            pet['status'] = 'sold'
-        elif update_data['status'] == 'available':
-            pet['status'] = 'available'
-        else:
-            api.abort(400, f"Invalid status '{update_data['status']}'. Valid statuses are {', '.join(PET_STATUS)}")
+        # Update the order status (tests expect arbitrary order status like 'approved')
+        if order_status is not None:
+            order['status'] = order_status
 
+        # Validate and update the pet status if provided
+        if pet_status is not None:
+            if pet_status not in PET_STATUS:
+                api.abort(400, f"Invalid status '{pet_status}'. Valid statuses are {', '.join(PET_STATUS)}")
+            pet['status'] = pet_status
 
         return {"message": "Order and pet status updated successfully"}
+
+    def get(self, order_id):
+        """Retrieve an order by id"""
+        if order_id not in orders:
+            api.abort(404, "Order not found")
+        return orders[order_id]
 
 if __name__ == '__main__':
     app.run(debug=True)
