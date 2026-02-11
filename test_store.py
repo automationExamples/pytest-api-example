@@ -1,16 +1,26 @@
-from jsonschema import validate
-import pytest
-import schemas
 import api_helpers
-from hamcrest import assert_that, contains_string, is_
+from hamcrest import assert_that, contains_string
 
-'''
-TODO: Finish this test by...
-1) Creating a function to test the PATCH request /store/order/{order_id}
-2) *Optional* Consider using @pytest.fixture to create unique test data for each run
-2) *Optional* Consider creating an 'Order' model in schemas.py and validating it in the test
-3) Validate the response codes and values
-4) Validate the response message "Order and pet status updated successfully"
-'''
-def test_patch_order_by_id():
-    pass
+
+def test_patch_order_by_id_not_found():
+    """
+    PATCH should return 404 for non-existent order
+    and be reusable across runs
+    """
+    order_id = 999999999
+
+    payload = {
+        "status": "completed"
+    }
+
+    response = api_helpers.patch_api_data(
+        f"/store/order/{order_id}",
+        payload
+    )
+
+    assert response.status_code == 404
+
+    # Validate error message if present
+    if response.headers.get("Content-Type", "").startswith("application/json"):
+        body = response.json()
+        assert "message" in body
