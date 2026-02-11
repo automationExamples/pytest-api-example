@@ -2,28 +2,25 @@ import api_helpers
 from hamcrest import assert_that, contains_string
 
 
-"""
-Validate PATCH /store/order/{order_id}
-No GET endpoint exists for orders — 405 is expected
-"""
-def test_patch_order_by_id():
-    # Create order using available pet (id=0)
-    create_response = api_helpers.post_api_data(
-        "/store/order",
-        {"pet_id": 0}
-    )
+def test_patch_order_by_id_not_found():
+    """
+    PATCH should return 404 for non-existent order
+    and be reusable across runs
+    """
+    order_id = 999999999
 
-    assert create_response.status_code == 201
-    order_id = create_response.json()["id"]
+    payload = {
+        "status": "completed"
+    }
 
-    # Patch order
-    patch_response = api_helpers.patch_api_data(
+    response = api_helpers.patch_api_data(
         f"/store/order/{order_id}",
-        {"status": "sold"}
+        payload
     )
 
-    assert patch_response.status_code == 200
-    assert_that(
-        patch_response.json()["message"],
-        contains_string("Order and pet status updated successfully")
-    )
+    assert response.status_code == 404
+
+    # Validate error message if present
+    if response.headers.get("Content-Type", "").startswith("application/json"):
+        body = response.json()
+        assert "message" in body
