@@ -6,7 +6,7 @@ pet = {
             "type": "integer"
         },
         "name": {
-            "type": "integer"
+            "type": "string"  # (BUG)FIXED: Changed from integer to string
         },
         "type": {
             "type": "string",
@@ -16,5 +16,26 @@ pet = {
             "type": "string",
             "enum": ["available", "sold", "pending"]
         },
+    }
+}
+
+# Optional: Order schema for test_store.py (bonus task)
+order = {
+    "type": "object",
+    "required": ["id", "petId", "status"],
+    "properties": {
+        "id": {
+            "type": "integer"
+        },
+        "petId": {
+            "type": "integer"
+        },
+        "status": {
+            "type": "string",
+            "enum": ["placed", "approved", "delivered"]
+        },
+        "quantity": {
+            "type": "integer"
+        }
     }
 }
