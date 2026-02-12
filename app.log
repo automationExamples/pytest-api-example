@@ -1,0 +1,32 @@
+ * Serving Flask app 'app'
+ * Debug mode: on
+[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5001
+[33mPress CTRL+C to quit[0m
+ * Restarting with stat
+ * Debugger is active!
+ * Debugger PIN: 426-241-869
+ * Detected change in '/Users/vidyaloksha/pytest-api-example/run_app_port5001.py', reloading
+ * Restarting with stat
+ * Debugger is active!
+ * Debugger PIN: 426-241-869
+Traceback (most recent call last):
+  File "/Users/vidyaloksha/pytest-api-example/app.py", line 170, in <module>
+    app.run(debug=True)
+  File "/Users/vidyaloksha/pytest-api-example/.venv/lib/python3.9/site-packages/flask/app.py", line 662, in run
+    run_simple(t.cast(str, host), port, self, **options)
+  File "/Users/vidyaloksha/pytest-api-example/.venv/lib/python3.9/site-packages/werkzeug/serving.py", line 1115, in run_simple
+    run_with_reloader(
+  File "/Users/vidyaloksha/pytest-api-example/.venv/lib/python3.9/site-packages/werkzeug/_reloader.py", line 453, in run_with_reloader
+    ensure_echo_on()
+  File "/Users/vidyaloksha/pytest-api-example/.venv/lib/python3.9/site-packages/werkzeug/_reloader.py", line 433, in ensure_echo_on
+    termios.tcsetattr(sys.stdin, termios.TCSANOW, attributes)
+termios.error: (4, 'Interrupted system call')
+cast(str, host), port, self, **options)
+  File "/Users/vidyaloksha/pytest-api-example/.venv/lib/python3.9/site-packages/werkzeug/serving.py", line 1115, in run_simple
+    run_with_reloader(
+  File "/Users/vidyaloksha/pytest-api-example/.venv/lib/python3.9/site-packages/werkzeug/_reloader.py", line 453, in run_with_reloader
+    ensure_echo_on()
+  File "/Users/vidyaloksha/pytest-api-example/.venv/lib/python3.9/site-packages/werkzeug/_reloader.py", line 433, in ensure_echo_on
+    termios.tcsetattr(sys.stdin, termios.TCSANOW, attributes)
+termios.error: (4, 'Interrupted system call')
