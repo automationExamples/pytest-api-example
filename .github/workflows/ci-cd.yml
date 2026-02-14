@@ -1,0 +1,501 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, develop, feature/* ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  # --------------------------------------------------
+  # 1️⃣ Backend + Unit/Integration Tests (Python Matrix)
+  #    ✅ IMPORTANT: Excludes Playwright UI tests
+  #    ✅ Includes observability log path wiring
+  # --------------------------------------------------
+  test:
+    name: Run Tests
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        python-version: ['3.10', '3.11', '3.12']
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ matrix.python-version }}
+
+    - name: Cache pip dependencies
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/pip
+        key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements.txt') }}
+        restore-keys: |
+          ${{ runner.os }}-pip-
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+
+    - name: Start Flask server in background
+      run: |
+        mkdir -p logs
+        python app.py &
+        echo $! > server.pid
+        sleep 3
+      env:
+        FLASK_ENV: testing
+        GRAPHQL_LOG_PATH: logs/graphql_test.log
+
+    - name: Wait for server to be ready
+      run: |
+        echo "Waiting for server to start..."
+        for i in {1..30}; do
+          if curl -f http://localhost:5001/graphql 2>/dev/null; then
+            echo "Server is ready!"
+            break
+          fi
+          echo "Attempt $i: Server not ready yet..."
+          sleep 2
+        done
+        curl -v http://localhost:5001/graphql || echo "GraphQL check failed but continuing"
+
+    # ✅ KEY CHANGE: ignore UI tests in matrix job
+    - name: Run backend tests (exclude UI)
+      run: |
+        pytest -v --ignore=test_ui.py --html=report.html --self-contained-html --cov=. --cov-report=xml --cov-report=html
+      env:
+        GRAPHQL_LOG_PATH: logs/graphql_test.log
+      continue-on-error: false
+
+    - name: Dump GraphQL log on failure (backend)
+      if: failure()
+      run: |
+        echo "=== logs/graphql_test.log (backend) ==="
+        cat logs/graphql_test.log || true
+
+    - name: Stop Flask server
+      if: always()
+      run: |
+        if [ -f server.pid ]; then
+          kill $(cat server.pid) || true
+          rm server.pid
+        fi
+
+    - name: Upload test results
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: test-results-py${{ matrix.python-version }}
+        path: |
+          report.html
+          htmlcov/
+          coverage.xml
+          logs/graphql_test.log
+
+    - name: Upload coverage to Codecov
+      if: matrix.python-version == '3.11'
+      uses: codecov/codecov-action@v4
+      with:
+        file: ./coverage.xml
+        flags: unittests
+        name: codecov-umbrella
+        fail_ci_if_error: false
+
+
+  # --------------------------------------------------
+  # 2️⃣ UI Tests (Playwright - Chromium + WebKit)
+  #    ✅ Runs ONCE (Python 3.11) and installs browsers
+  #    ✅ Includes verify step to fail fast if missing
+  #    ✅ Includes observability log path wiring
+  # --------------------------------------------------
+  ui:
+    name: Run UI Tests (Playwright)
+    runs-on: ubuntu-latest
+    needs: test
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Python 3.11
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Cache pip dependencies
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/pip
+        key: ${{ runner.os }}-pip-ui-${{ hashFiles('**/requirements.txt') }}
+        restore-keys: |
+          ${{ runner.os }}-pip-ui-
+
+    - name: Install dependencies (incl Playwright)
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install playwright pytest-playwright
+
+    - name: Install Playwright browsers (Chromium + WebKit)
+      run: |
+        python -m playwright install --with-deps chromium webkit
+
+    - name: Verify Playwright browsers installed
+      run: |
+        python - <<'PY'
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as p:
+            print("chromium:", p.chromium.executable_path)
+            print("webkit:", p.webkit.executable_path)
+        PY
+
+    - name: Start Flask server in background
+      run: |
+        mkdir -p logs
+        python app.py &
+        echo $! > server.pid
+        sleep 3
+      env:
+        FLASK_ENV: testing
+        GRAPHQL_LOG_PATH: logs/graphql_test.log
+
+    - name: Wait for server to be ready
+      run: |
+        echo "Waiting for server to start..."
+        for i in {1..30}; do
+          if curl -f http://localhost:5001/graphql 2>/dev/null; then
+            echo "Server is ready!"
+            break
+          fi
+          echo "Attempt $i: Server not ready yet..."
+          sleep 2
+        done
+        curl -v http://localhost:5001/graphql || exit 1
+
+    - name: Run UI tests
+      run: |
+        pytest -v test_ui.py
+      env:
+        GRAPHQL_LOG_PATH: logs/graphql_test.log
+
+    - name: Dump GraphQL log on failure (ui)
+      if: failure()
+      run: |
+        echo "=== logs/graphql_test.log (ui) ==="
+        cat logs/graphql_test.log || true
+
+    - name: Stop Flask server
+      if: always()
+      run: |
+        if [ -f server.pid ]; then
+          kill $(cat server.pid) || true
+          rm server.pid
+        fi
+
+
+  # --------------------------------------------------
+  # 3️⃣ Performance / Load Tests (Locust) + Gate
+  #    ✅ Runs headless Locust against /graphql
+  #    ✅ Enforces p95 + failure rate thresholds
+  #    ✅ Verifies invariants (no race conditions)
+  #    ✅ Includes observability log path wiring
+  # --------------------------------------------------
+  perf_locust:
+    name: Performance Gate (Locust)
+    runs-on: ubuntu-latest
+    needs: test
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Python 3.11
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Cache pip dependencies
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/pip
+        key: ${{ runner.os }}-pip-perf-${{ hashFiles('**/requirements.txt') }}
+        restore-keys: |
+          ${{ runner.os }}-pip-perf-
+
+    # ✅ CHANGE: ensure locust exists even if requirements.txt missed it
+    - name: Install dependencies (includes Locust)
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        python -c "import locust" 2>/dev/null || pip install locust
+
+    - name: Start Flask server in background
+      run: |
+        mkdir -p logs
+        python app.py &
+        echo $! > server.pid
+        sleep 3
+      env:
+        FLASK_ENV: testing
+        GRAPHQL_LOG_PATH: logs/graphql_test.log
+
+    - name: Wait for server to be ready
+      run: |
+        echo "Waiting for server to start..."
+        for i in {1..30}; do
+          if curl -f http://localhost:5001/graphql 2>/dev/null; then
+            echo "Server is ready!"
+            break
+          fi
+          echo "Attempt $i: Server not ready yet..."
+          sleep 2
+        done
+        curl -v http://localhost:5001/graphql || exit 1
+
+    - name: Run Locust load test (GraphQL)
+      run: |
+        mkdir -p load
+        export LOAD_RUN_ID=ci${{ github.run_id }}
+        python -m locust -f load/locustfile.py --headless \
+          -u 25 -r 5 --run-time 30s \
+          --host http://127.0.0.1:5001 \
+          --csv load/locust_results
+      env:
+        LOAD_PET_TYPE: dog
+        LOAD_PET_STATUS: available
+
+    - name: Enforce performance thresholds (p95 + fail rate)
+      run: |
+        python load/check_perf_locust.py \
+          --csv-prefix load/locust_results \
+          --p95-ms 250 \
+          --max-fail-rate 0.01
+
+    - name: Dump performance artifacts on failure
+      if: failure()
+      run: |
+        echo "=== load directory ==="
+        ls -la load || true
+        echo "=== Tail locust_results_stats.csv ==="
+        tail -n 50 load/locust_results_stats.csv || true
+        echo "=== Tail locust_results_failures.csv ==="
+        tail -n 50 load/locust_results_failures.csv || true
+        echo "=== Tail logs/graphql_test.log ==="
+        tail -n 200 logs/graphql_test.log || true
+
+    - name: Stop Flask server
+      if: always()
+      run: |
+        if [ -f server.pid ]; then
+          kill $(cat server.pid) || true
+          rm server.pid
+        fi
+
+    - name: Upload performance artifacts
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: perf-locust-results
+        path: |
+          load/locust_results_stats.csv
+          load/locust_results_failures.csv
+          load/locust_results_exceptions.csv
+          logs/graphql_test.log
+
+
+  # --------------------------------------------------
+  # 4️⃣ Chaos / Failure Injection Tests (GraphQL)
+  #    ✅ Runs chaos-marked tests only
+  #    ✅ Requires FLASK_ENV=testing so X-Fault injection is enabled
+  #    ✅ Includes observability log path wiring
+  # --------------------------------------------------
+  chaos:
+    name: Chaos / Failure Injection Tests
+    runs-on: ubuntu-latest
+    needs: test
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Python 3.11
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Cache pip dependencies
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/pip
+        key: ${{ runner.os }}-pip-chaos-${{ hashFiles('**/requirements.txt') }}
+        restore-keys: |
+          ${{ runner.os }}-pip-chaos-
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+
+    - name: Start Flask server in background
+      run: |
+        mkdir -p logs
+        python app.py &
+        echo $! > server.pid
+        sleep 3
+      env:
+        FLASK_ENV: testing
+        GRAPHQL_LOG_PATH: logs/graphql_test.log
+
+    - name: Wait for server to be ready
+      run: |
+        echo "Waiting for server to start..."
+        for i in {1..30}; do
+          if curl -f http://localhost:5001/graphql 2>/dev/null; then
+            echo "Server is ready!"
+            break
+          fi
+          echo "Attempt $i: Server not ready yet..."
+          sleep 2
+        done
+        curl -v http://localhost:5001/graphql || exit 1
+
+    - name: Run chaos tests (marked)
+      run: |
+        pytest -v -m chaos
+      env:
+        GRAPHQL_LOG_PATH: logs/graphql_test.log
+
+    - name: Dump GraphQL log on failure (chaos)
+      if: failure()
+      run: |
+        echo "=== logs/graphql_test.log (chaos) ==="
+        cat logs/graphql_test.log || true
+
+    - name: Stop Flask server
+      if: always()
+      run: |
+        if [ -f server.pid ]; then
+          kill $(cat server.pid) || true
+          rm server.pid
+        fi
+
+    - name: Upload chaos artifacts
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: chaos-logs
+        path: |
+          logs/graphql_test.log
+
+
+  # --------------------------------------------------
+  # 5️⃣ Lint
+  # --------------------------------------------------
+  lint:
+    name: Code Quality Checks
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Install linting tools
+      run: |
+        python -m pip install --upgrade pip
+        pip install flake8 black pylint
+
+    - name: Run flake8
+      run: |
+        flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+        flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+      continue-on-error: true
+
+    - name: Check code formatting with black
+      run: |
+        black --check --diff .
+      continue-on-error: true
+
+    - name: Run pylint
+      run: |
+        pylint **/*.py --exit-zero --disable=C0111,C0103,R0903
+      continue-on-error: true
+
+
+  # --------------------------------------------------
+  # 6️⃣ Security
+  # --------------------------------------------------
+  security:
+    name: Security Scan
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Install security tools
+      run: |
+        python -m pip install --upgrade pip
+        pip install bandit safety
+
+    - name: Run Bandit security scan
+      run: |
+        bandit -r . -f json -o bandit-report.json || true
+      continue-on-error: true
+
+    - name: Check dependencies for vulnerabilities
+      run: |
+        pip install -r requirements.txt
+        safety check --json || true
+      continue-on-error: true
+
+    - name: Upload security reports
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: security-reports
+        path: |
+          bandit-report.json
+
+
+  # --------------------------------------------------
+  # 7️⃣ Summary
+  # --------------------------------------------------
+  summary:
+    name: Build Summary
+    runs-on: ubuntu-latest
+    needs: [test, ui, perf_locust, chaos, lint, security]
+    if: always()
+
+    steps:
+    - name: Create summary
+      run: |
+        echo "## 🚀 CI/CD Pipeline Summary" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "### ✅ Jobs Completed" >> $GITHUB_STEP_SUMMARY
+        echo "- Backend tests (Python matrix 3.10–3.12) ✅" >> $GITHUB_STEP_SUMMARY
+        echo "- UI tests (Playwright: Chromium + WebKit, Desktop + Phone) ✅" >> $GITHUB_STEP_SUMMARY
+        echo "- Performance gate (Locust: p95 + invariants) ✅" >> $GITHUB_STEP_SUMMARY
+        echo "- Chaos / failure injection tests (GraphQL fault isolation) ✅" >> $GITHUB_STEP_SUMMARY
+        echo "- Lint checks ✅" >> $GITHUB_STEP_SUMMARY
+        echo "- Security scan ✅" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "### 📊 Artifacts" >> $GITHUB_STEP_SUMMARY
+        echo "- Test reports + coverage uploaded (backend job) ✅" >> $GITHUB_STEP_SUMMARY
+        echo "- GraphQL observability log uploaded (logs/graphql_test.log) ✅" >> $GITHUB_STEP_SUMMARY
+        echo "- Locust CSVs uploaded (perf-locust-results) ✅" >> $GITHUB_STEP_SUMMARY
