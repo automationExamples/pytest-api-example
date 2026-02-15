@@ -10,6 +10,9 @@ api = Api(app, version='1.0', title='Petstore API',
 PET_STATUS = ['available', 'sold', 'pending']
 PET_TYPE = ['cat', 'dog', 'fish']
 
+# Additional comment: Extracted hardcoded response message to constant for maintainability
+ORDER_UPDATE_SUCCESS = "Order and pet status updated successfully"
+
 # Models
 pet_model = api.model('Pet', {
     'id': fields.Integer(description='The pet ID'),
@@ -98,7 +101,7 @@ class PetFindByStatus(Resource):
         """Find pets by status"""
         status = request.args.get('status')
         if status not in PET_STATUS:
-            api.abort(400, 'Invalid pet status {status}')
+            api.abort(400, f'Invalid pet status {status}')  # Additional bug: Added missing f-string prefix
         if status:
             filtered_pets = [pet for pet in pets if pet['status'] == status]
             return filtered_pets
@@ -150,9 +153,7 @@ class OrderUpdateResource(Resource):
         if pet is None:
             api.abort(404, f"No pet found with ID {pet_id}")
 
-        # Update the order status
-        order['status'] = update_data['status']
-
+        # Additional bug: Moved status validation before mutation to prevent data corruption on invalid input
         # Update the pet's status based on the order's new status
         if update_data['status'] == 'pending':
             pet['status'] = 'pending'
@@ -163,8 +164,11 @@ class OrderUpdateResource(Resource):
         else:
             api.abort(400, f"Invalid status '{update_data['status']}'. Valid statuses are {', '.join(PET_STATUS)}")
 
+        # Update the order status only after validation passes
+        order['status'] = update_data['status']
 
-        return {"message": "Order and pet status updated successfully"}
+
+        return {"message": ORDER_UPDATE_SUCCESS}  # Additional comment: Replaced hardcoded string with constant
 
 if __name__ == '__main__':
     app.run(debug=True)
