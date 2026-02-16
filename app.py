@@ -98,7 +98,9 @@ class PetFindByStatus(Resource):
         """Find pets by status"""
         status = request.args.get('status')
         if status not in PET_STATUS:
-            api.abort(400, 'Invalid pet status {status}')
+            # Bug Fix: Added 'f' prefix for f-string interpolation
+            # Previously the error message was displaying literal '{status}' instead of the actual value
+            api.abort(400, f'Invalid pet status {status}')
         if status:
             filtered_pets = [pet for pet in pets if pet['status'] == status]
             return filtered_pets
@@ -167,4 +169,4 @@ class OrderUpdateResource(Resource):
         return {"message": "Order and pet status updated successfully"}
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(debug=False, port=5001)
