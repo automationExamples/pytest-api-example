@@ -1,0 +1,42 @@
+from jsonschema import validate
+import pytest
+def create_order():
+    """
+    Create a new order before running PATCH test.
+    Ensures each test run uses fresh test data.
+    """
+    order_payload = {
+        "pet_id": 0  # pet 0 is available by default
+    }
+
+    response = api_helpers.post_api_data("/store/order", order_payload)
+
+    assert response.status_code == 201
+
+    return response.json()["id"]
+
+
+def test_patch_order_by_id(create_order):
+    order_id = create_order
+
+    patch_payload = {
+        "status": "sold"
+    }
+
+    response = api_helpers.patch_api_data(f"/store/order/{order_id}", patch_payload)
+
+    # Validate status code
+    assert response.status_code == 200
+
+    response_json = response.json()
+
+    # Validate response message
+    assert_that(
+        response_json["message"],
+        contains_string("Order and pet status updated successfully")
+    )
+
+    # OPTIONAL: Validate pet status changed correctly
+    pet_response = api_helpers.get_api_data("/pets/0")
+    assert pet_response.status_code == 200
+    assert pet_response.json()["status"] == "sold"
