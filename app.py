@@ -98,7 +98,7 @@ class PetFindByStatus(Resource):
         """Find pets by status"""
         status = request.args.get('status')
         if status not in PET_STATUS:
-            api.abort(400, 'Invalid pet status {status}')
+            api.abort(400, f"Invalid pet status '{status}'")
         if status:
             filtered_pets = [pet for pet in pets if pet['status'] == status]
             return filtered_pets
@@ -143,6 +143,10 @@ class OrderUpdateResource(Resource):
             api.abort(404, "Order not found")
 
         update_data = request.json
+        if not update_data or 'status' not in update_data:
+            api.abort(400, "Missing required field 'status'")
+
+        new_status = update_data['status']
         order = orders[order_id]
         pet_id = order['pet_id']
         pet = next((pet for pet in pets if pet['id'] == pet_id), None)
@@ -151,17 +155,17 @@ class OrderUpdateResource(Resource):
             api.abort(404, f"No pet found with ID {pet_id}")
 
         # Update the order status
-        order['status'] = update_data['status']
+        order['status'] = new_status
 
         # Update the pet's status based on the order's new status
-        if update_data['status'] == 'pending':
+        if new_status == 'pending':
             pet['status'] = 'pending'
-        elif update_data['status'] == 'sold':
+        elif new_status == 'sold':
             pet['status'] = 'sold'
-        elif update_data['status'] == 'available':
+        elif new_status == 'available':
             pet['status'] = 'available'
         else:
-            api.abort(400, f"Invalid status '{update_data['status']}'. Valid statuses are {', '.join(PET_STATUS)}")
+            api.abort(400, f"Invalid status '{new_status}'. Valid statuses are {', '.join(PET_STATUS)}")
 
 
         return {"message": "Order and pet status updated successfully"}
