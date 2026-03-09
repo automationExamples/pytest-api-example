@@ -5,8 +5,9 @@ pet = {
         "id": {
             "type": "integer"
         },
+        #bug name return string not integer
         "name": {
-            "type": "integer"
+            "type": "string"
         },
         "type": {
             "type": "string",
