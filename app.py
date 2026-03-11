@@ -12,7 +12,7 @@ PET_TYPE = ['cat', 'dog', 'fish']
 
 # Models
 pet_model = api.model('Pet', {
-    'id': fields.Integer(description='The pet ID'),
+    'id': fields.Integer(required=True, description='The pet ID'),
     'name': fields.String(required=True, description='The pet name'),
     'type': fields.String(required=True, description='The pet type', enum=PET_TYPE),
     'status': fields.String(description='The pet status', enum=PET_STATUS)
@@ -70,11 +70,17 @@ class PetList(Resource):
     def post(self):
         """Create a new pet"""
         pet = api.payload
+
+
+        if 'id' not in pet:
+         api.abort(400, "Pet ID is required")
+
         for i in pets:
-            if i['id'] == pet['id']:
-                api.abort(409, f"Pet with ID {pet['id']} already exists")
+         if i['id'] == pet['id']:
+           api.abort(409, f"Pet with ID {pet['id']} already exists")
         pets.append(pet)
         return pet, 201
+
 
 @pet_ns.route('/<int:pet_id>')
 @pet_ns.response(404, 'Pet not found')
@@ -89,6 +95,7 @@ class Pet(Resource):
             return pet
         api.abort(404, f"Pet with ID {pet_id} not found")
 
+
 @pet_ns.route('/findByStatus')
 @pet_ns.param('status', 'The status of the pets to find')
 class PetFindByStatus(Resource):
@@ -98,12 +105,14 @@ class PetFindByStatus(Resource):
         """Find pets by status"""
         status = request.args.get('status')
         if status not in PET_STATUS:
-            api.abort(400, 'Invalid pet status {status}')
+            api.abort(400, f'Invalid pet status {status}')
         if status:
             filtered_pets = [pet for pet in pets if pet['status'] == status]
             return filtered_pets
-        
+
 # Store Namespace
+
+
 @store_ns.route('/order')
 class OrderResource(Resource):
     @store_ns.doc('place_order')
@@ -117,7 +126,7 @@ class OrderResource(Resource):
 
         if pet is None:
             api.abort(404, f"No pet found with ID {pet_id}")
-        
+
         if pet['status'] != 'available':
             api.abort(400, f"Pet with ID {pet_id} is not available for order")
 
@@ -129,6 +138,7 @@ class OrderResource(Resource):
         order_data['id'] = order_id
         orders[order_id] = order_data
         return order_data, 201
+
 
 @store_ns.route('/order/<string:order_id>')
 @store_ns.response(404, 'Order not found')
@@ -161,10 +171,11 @@ class OrderUpdateResource(Resource):
         elif update_data['status'] == 'available':
             pet['status'] = 'available'
         else:
-            api.abort(400, f"Invalid status '{update_data['status']}'. Valid statuses are {', '.join(PET_STATUS)}")
-
+            api.abort(
+                400, f"Invalid status '{update_data['status']}'. Valid statuses are {', '.join(PET_STATUS)}")
 
         return {"message": "Order and pet status updated successfully"}
+
 
 if __name__ == '__main__':
     app.run(debug=True)
