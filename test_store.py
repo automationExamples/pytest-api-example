@@ -2,8 +2,8 @@ from jsonschema import validate
 import pytest
 from hamcrest import assert_that, contains_string, is_
 import app as petstore_app
-from app import PET_STATUS
 
+VALID_PET_STATUSES = ["available", "sold", "pending"]
 
 # Local schema keeps order-response validation in the test scope without editing shared contracts.
 ORDER_SCHEMA = {
@@ -12,7 +12,7 @@ ORDER_SCHEMA = {
     "properties": {
         "id": {"type": "string"},
         "pet_id": {"type": "integer"},
-        "status": {"type": "string", "enum": PET_STATUS},
+        "status": {"type": "string", "enum": VALID_PET_STATUSES},
     },
 }
 
@@ -39,7 +39,7 @@ def created_order(client):
 
     return {"order_id": order["id"], "pet_id": pet_id}
 
-@pytest.mark.parametrize("status", PET_STATUS)
+@pytest.mark.parametrize("status", VALID_PET_STATUSES)
 def test_patch_order_by_id(client, created_order, status):
     order_id = created_order["order_id"]
     pet_id = created_order["pet_id"]
