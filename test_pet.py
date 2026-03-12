@@ -1,36 +1,27 @@
 from jsonschema import validate
 from jsonschema.exceptions import ValidationError
+from copy import deepcopy
 import pytest
 import schemas
 from hamcrest import assert_that, contains_string, is_
 
 VALID_PET_STATUSES = ("available", "sold", "pending")
+PET_SCHEMA_WITH_STRING_NAME = deepcopy(schemas.pet)
+PET_SCHEMA_WITH_STRING_NAME["properties"]["name"]["type"] = "string"
 
-
-def validate_pet_schema_or_xfail_known_name_type_defect(pet):
-    try:
-        validate(instance=pet, schema=schemas.pet)
-    except ValidationError as exc:
-        if (
-            list(exc.absolute_path) == ["name"]
-            and exc.validator == "type"
-            and exc.validator_value == "integer"
-            and isinstance(pet.get("name"), str)
-        ):
-            pytest.xfail(
-                "Known defect: schemas.pet defines 'name' as integer while the API returns a string."
-            )
-        raise
-
-
+@pytest.mark.xfail(
+    strict=True,
+    raises=ValidationError,
+    reason="Known defect: schemas.pet defines 'name' as integer while the API returns a string.",
+)
 def test_pet_schema(client):
     response = client.get("/pets/1")
 
     assert response.status_code == 200
     assert_that(response.get_json()["name"], is_("ranger"))
 
-    # Keep the contract assertion visible without rewriting the shared schema artifact.
-    validate_pet_schema_or_xfail_known_name_type_defect(response.get_json())
+    # Keep the shared schema defect visible without editing the contract file.
+    validate(instance=response.get_json(), schema=schemas.pet)
 
 @pytest.mark.parametrize("status", VALID_PET_STATUSES)
 def test_find_by_status_200(client, status):
@@ -41,9 +32,11 @@ def test_find_by_status_200(client, status):
     pets = response.get_json()
     assert isinstance(pets, list)
 
+    # Use a test-local schema copy so the known contract defect does not prevent
+    # validation of every object returned by the endpoint.
     for pet in pets:
         assert_that(pet["status"], is_(status))
-        validate_pet_schema_or_xfail_known_name_type_defect(pet)
+        validate(instance=pet, schema=PET_SCHEMA_WITH_STRING_NAME)
 
 @pytest.mark.parametrize("pet_id", [3, 999999])
 def test_get_by_id_404(client, pet_id):
