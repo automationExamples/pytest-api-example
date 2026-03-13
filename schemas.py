@@ -1,12 +1,12 @@
+# Bug identified and fixed - changed Pet's name property type to String
 pet = {
     "type": "object",
-    "required": ["name", "type"],
     "properties": {
         "id": {
             "type": "integer"
         },
         "name": {
-            "type": "integer"
+            "type": "string"
         },
         "type": {
             "type": "string",
@@ -15,6 +15,7 @@ pet = {
         "status": {
             "type": "string",
             "enum": ["available", "sold", "pending"]
-        },
-    }
+        }
+    },
+    "required": ["id", "name", "type", "status"]
 }
