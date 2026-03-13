@@ -1,4 +1,4 @@
-pet = {
+pets = {
     "type": "object",
     "required": ["name", "type"],
     "properties": {
@@ -6,7 +6,7 @@ pet = {
             "type": "integer"
         },
         "name": {
-            "type": "integer"
+            "type": "string"
         },
         "type": {
             "type": "string",
