@@ -1,3 +1,16 @@
+"""
+app.py
+Simple in-memory Petstore API powered by Flask-RESTX.
+
+This module intentionally stores data in-memory (lists/dicts) to keep the
+example lightweight for assessments. It exposes a test-only endpoint
+`POST /__test/reset` used by the automated tests to restore initial state.
+
+Notes:
+- Do NOT enable the test-only endpoint in production environments.
+- The API is intentionally simple so tests can exercise CRUD-like flows.
+"""
+
 import uuid
 from flask import Flask, request
 from flask_restx import Api, Resource, fields, Namespace
@@ -98,7 +111,7 @@ class PetFindByStatus(Resource):
         """Find pets by status"""
         status = request.args.get('status')
         if status not in PET_STATUS:
-            api.abort(400, 'Invalid pet status {status}')
+            api.abort(400, f"Invalid pet status {status}")
         if status:
             filtered_pets = [pet for pet in pets if pet['status'] == status]
             return filtered_pets
@@ -168,3 +181,24 @@ class OrderUpdateResource(Resource):
 
 if __name__ == '__main__':
     app.run(debug=True)
+
+# Testing helper endpoint to reset in-memory data during tests
+@app.route('/__test/reset', methods=['POST'])
+def _test_reset():
+    """Reset the module-level data structures used by the API.
+
+    This endpoint is used by the test fixture (`conftest.py`) so tests run
+    against a predictable starting state. It reassigns the `pets` and
+    `orders` variables to their original example values.
+
+    WARNING: This endpoint exists for testing convenience only and should be
+    removed or protected in production code.
+    """
+    global pets, orders
+    pets = [
+        {'id': 0, 'name': 'snowball', 'type': 'cat', 'status': 'available'},
+        {'id': 1, 'name': 'ranger', 'type': 'dog', 'status': 'pending'},
+        {'id': 2, 'name': 'flippy', 'type': 'fish', 'status': 'available'},
+    ]
+    orders = {}
+    return {"message": "reset"}, 200
