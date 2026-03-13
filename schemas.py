@@ -6,7 +6,7 @@ pet = {
             "type": "integer"
         },
         "name": {
-            "type": "integer"
+            "type": "string"
         },
         "type": {
             "type": "string",
@@ -18,3 +18,18 @@ pet = {
         },
     }
 }
+
+order_schema = {
+    "type": "object",
+    "properties": {
+        "id": {"type": "integer"},
+        "petId": {"type": "integer"},
+        "quantity": {"type": "integer"},
+        "shipDate": {"type": "string"},
+        "status": {"type": "string"},
+        "complete": {"type": "boolean"}
+    },
+    "required": ["id", "petId", "quantity", "shipDate", "status", "complete"]
+}
+
+
