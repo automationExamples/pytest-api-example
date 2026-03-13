@@ -50,10 +50,8 @@ pets = [
 orders = {}
 
 '''
-Pet Namespace
+Pet Namespace - Endpoints for pet management
 '''
-# Get a list of all pets
-
 
 @pet_ns.route('/')
 class PetList(Resource):
@@ -120,11 +118,7 @@ class OrderResource(Resource):
         
         if pet['status'] != 'available':
             api.abort(400, f"Pet with ID {pet_id} is not available for order")
-
-        # Update pet status to pending
         pet['status'] = 'pending'
-
-        # Create and store the order
         order_id = str(uuid.uuid4())
         order_data['id'] = order_id
         orders[order_id] = order_data
@@ -141,29 +135,16 @@ class OrderUpdateResource(Resource):
         """Update an existing order"""
         if order_id not in orders:
             api.abort(404, "Order not found")
-
         update_data = request.json
         order = orders[order_id]
         pet_id = order['pet_id']
         pet = next((pet for pet in pets if pet['id'] == pet_id), None)
-
         if pet is None:
             api.abort(404, f"No pet found with ID {pet_id}")
-
-        # Update the order status
-        order['status'] = update_data['status']
-
-        # Update the pet's status based on the order's new status
-        if update_data['status'] == 'pending':
-            pet['status'] = 'pending'
-        elif update_data['status'] == 'sold':
-            pet['status'] = 'sold'
-        elif update_data['status'] == 'available':
-            pet['status'] = 'available'
-        else:
+        if update_data['status'] not in PET_STATUS:
             api.abort(400, f"Invalid status '{update_data['status']}'. Valid statuses are {', '.join(PET_STATUS)}")
-
-
+        order['status'] = update_data['status']
+        pet['status'] = update_data['status']
         return {"message": "Order and pet status updated successfully"}
 
 if __name__ == '__main__':
