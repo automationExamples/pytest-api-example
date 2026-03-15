@@ -12,5 +12,28 @@ TODO: Finish this test by...
 3) Validate the response codes and values
 4) Validate the response message "Order and pet status updated successfully"
 '''
-def test_patch_order_by_id():
-    pass
+
+
+@pytest.fixture
+def created_order():
+    for pet_id in (0, 2):
+        response = api_helpers.post_api_data("/store/order", {"pet_id": pet_id})
+        if response.status_code == 201:
+            order = response.json()
+            validate(instance=order, schema=schemas.order)
+            yield order
+            return
+    pytest.fail("no available pet")
+
+
+def test_patch_order_by_id(created_order):
+    order_id = created_order["id"]
+    test_endpoint = f"/store/order/{order_id}"
+    patch_data = {"status": "sold"}
+
+    response = api_helpers.patch_api_data(test_endpoint, patch_data)
+
+    assert response.status_code == 200
+    data = response.json()
+    validate(instance=data, schema=schemas.order_update_response)
+    assert_that(data["message"], is_("order and pet status updated"))
