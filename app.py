@@ -24,7 +24,10 @@ order_model = api.model('Order', {
 })
 
 order_update_model = api.model('OrderUpdate', {
-    'status': fields.String(description='The pet status', enum=PET_STATUS)
+    'order_id': fields.Integer(required=True, description='Pet Order ID'),
+    'name': fields.String(required=True, description='The pet name'),
+    'type': fields.String(required=True, description='The pet type', enum=PET_TYPE),
+    'status': fields.String(description='The pet order status', enum=PET_STATUS)
 })
 
 # Namespaces
@@ -47,7 +50,17 @@ pets = [
     }
 ]
 
-orders = {}
+orders = [
+    {
+        'order_id': 0, 'name': 'snowball', 'type': 'cat', 'status': 'available'
+    },
+    {
+        'order_id': 1, 'name': 'ranger', 'type': 'dog', 'status': 'pending'
+    },
+    {
+        'order_id': 2, 'name': 'flippy', 'type': 'fish', 'status': 'available'
+    }
+]
 
 '''
 Pet Namespace
@@ -109,6 +122,7 @@ class OrderResource(Resource):
     @store_ns.doc('place_order')
     @store_ns.expect(order_model)
     @store_ns.marshal_with(order_model, code=201)
+
     def post(self):
         """Place a new order"""
         order_data = api.payload
@@ -130,16 +144,33 @@ class OrderResource(Resource):
         orders[order_id] = order_data
         return order_data, 201
 
-@store_ns.route('/order/<string:order_id>')
+@store_ns.route('/order/<int:order_id>')
+@store_ns.response(201, 'Order updated')
 @store_ns.response(404, 'Order not found')
 @store_ns.response(400, 'Invalid status')
 @store_ns.param('order_id', 'The order identifier')
 class OrderUpdateResource(Resource):
     @store_ns.doc('update_order')
     @store_ns.expect(order_update_model)
+
+    #############
+    # @store_ns.doc('list_orders')
+    # @store_ns.marshal_list_with(order_update_model)
+    # def get(self):
+    #     """List all orders"""
+    #     return orders
+    #############
+
     def patch(self, order_id):
         """Update an existing order"""
-        if order_id not in orders:
+        # if order_id not in orders:
+        #     api.abort(404, "Order not found")
+        search_value = order_id
+        key_to_check = 'order_id'
+        check_if_exist = any(d.get(key_to_check) == search_value for d in orders)
+        if check_if_exist:
+            pass
+        else:
             api.abort(404, "Order not found")
 
         update_data = request.json
