@@ -1,0 +1,5 @@
+1.Pet 'name' type is wrong in schemas.py  
+ 
+
+2.Error message string interpolation in app.py
+  api.abort(400, f'Invalid pet status {status}') here f was missed.
