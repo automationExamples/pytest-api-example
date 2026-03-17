@@ -1,12 +1,12 @@
 pet = {
     "type": "object",
-    "required": ["name", "type"],
+    "required": ["name", "type", "status", "id"],
     "properties": {
         "id": {
-            "type": "integer"
+            "type": ["integer","string"]
         },
         "name": {
-            "type": "integer"
+            "type": ["integer","string"]
         },
         "type": {
             "type": "string",
