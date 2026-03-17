@@ -2,7 +2,7 @@ from jsonschema import validate
 import pytest
 import schemas
 import api_helpers
-from hamcrest import assert_that, contains_string, is_, has_entry
+from hamcrest import assert_that, contains_string, is_, has_entry, has_item
 
 '''
 TODO: Finish this test by...
@@ -12,13 +12,13 @@ The purpose of this test is to validate the response matches the expected schema
 
 
 def test_pet_schema():
-    test_endpoint = "/pets/1"
+    test_endpoint = '/pets/1'
 
     response = api_helpers.get_api_data(test_endpoint)
 
     assert_that(response.status_code, is_(200))
     assert_that(response.headers['Content-Type'],
-                contains_string("application/json"))
+                contains_string('application/json'))
 
     # Validate the response schema against the defined schema in schemas.py
     validate(instance=response.json(), schema=schemas.pets)
@@ -36,19 +36,16 @@ TODO: Finish this test by...
 @pytest.mark.parametrize('status', ['available', 'sold', 'pending'])
 def test_find_by_status_200(status):
     test_endpoint = f'/pets/findByStatus?status={status}'
-    params = {
-        "status": status
-    }
-
-    params["status"] = status
-    response = api_helpers.get_api_data(test_endpoint, params)
+    response = api_helpers.get_api_data(test_endpoint)
 
     assert_that(response.status_code, is_(200),
-                f"Expected status code 200 but got {response.status_code}")
+                f'Expected status code 200 but got {response.status_code}')
 
-    for stat in response.json():
-        assert_that(stat.get('status'), is_(status))
-        validate(instance=stat, schema=schemas.pets)
+    pets_list = response.json()
+    assert_that(pets_list, has_item(has_entry('status', status)))
+    for pet in pets_list:
+        assert_that(pet.get('status'), is_(status))
+        validate(instance=pet, schema=schemas.pets)
 
 
 '''
@@ -58,14 +55,16 @@ TODO: Finish this test by...
 '''
 
 
-@pytest.mark.parametrize('pet_id', [3, 999, -1])
+@pytest.mark.parametrize('pet_id', [4, 999, -1, 'pants'])
 def test_get_by_id_404(pet_id):
-    test_endpoint = f"/pets/{pet_id}"
-    params = {
-        "pet_id": pet_id
-    }
-    params["pet_id"] = pet_id
-    response = api_helpers.get_api_data(test_endpoint, params)
+    test_endpoint = f'/pets/{pet_id}'
+    response = api_helpers.get_api_data(test_endpoint)
 
     assert_that(response.status_code, is_(404),
-                f"Expected status code 404 but got {response.status_code}")
+                f'Expected status code 404 but got {response.status_code}')
+
+    if 'application/json' in response.headers.get('Content-Type', ''):
+        response_json = response.json()
+        validate(instance=response_json, schema=schemas.error_schema)
+    else:
+        print(f'Non-JSON 404 response for pet_id={pet_id}: {response.text}')
