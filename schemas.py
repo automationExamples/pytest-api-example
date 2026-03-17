@@ -1,4 +1,4 @@
-pet = {
+pets = {
     "type": "object",
     "required": ["name", "type"],
     "properties": {
@@ -6,7 +6,7 @@ pet = {
             "type": "integer"
         },
         "name": {
-            "type": "integer"
+            "type": "string"
         },
         "type": {
             "type": "string",
@@ -16,5 +16,38 @@ pet = {
             "type": "string",
             "enum": ["available", "sold", "pending"]
         },
+    }
+}
+
+error_schema = {
+        "type": "object",
+        "required": ["message"],
+        "properties": {
+            "message": {"type": "string"}
+        }
+    }
+
+order = {
+    "type": "object",
+    "required": ["id", "pet_id"],
+    "properties": {
+        "id": {
+            "type": "string"
+        },
+        "pet_id": {
+            "type": "integer"
+        },
+        "status": {
+            "type": "string",
+            "enum": ["available", "sold", "pending"]
+        },
+    }
+}
+
+order_update_response = {
+    "type": "object",
+    "required": ["message"],
+    "properties": {
+        "message": {"type": "string"}
     }
 }

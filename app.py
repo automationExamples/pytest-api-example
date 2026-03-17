@@ -6,6 +6,15 @@ app = Flask(__name__)
 api = Api(app, version='1.0', title='Petstore API',
           description='A simple Petstore API')
 
+#Error handling
+@app.errorhandler(404)
+def not_found(error):
+    return {"message": str(error)}, 404
+
+@app.errorhandler(400)
+def bad_request(error):
+    return {"message": str(error)}, 400
+
 # Enums
 PET_STATUS = ['available', 'sold', 'pending']
 PET_TYPE = ['cat', 'dog', 'fish']
@@ -44,6 +53,9 @@ pets = [
     },
     {
         'id': 2, 'name': 'flippy', 'type': 'fish', 'status': 'available'
+    }, 
+    {
+        'id': 3, 'name': 'buddy', 'type': 'dog', 'status': 'sold'
     }
 ]
 
