@@ -39,6 +39,7 @@ def created_order(client):
 
     return {"order_id": order["id"], "pet_id": pet_id}
 
+# Verifies PATCH updates both the order status and the related pet status for valid values.
 @pytest.mark.parametrize("status", VALID_PET_STATUSES)
 def test_patch_order_by_id(client, created_order, status):
     order_id = created_order["order_id"]
@@ -58,6 +59,7 @@ def test_patch_order_by_id(client, created_order, status):
     assert_that(pet_response.get_json()["status"], is_(status))
 
 
+# Verifies PATCH returns 404 when the requested order does not exist.
 def test_patch_order_by_id_404_unknown_order_id(client):
     response = client.patch("/store/order/unknown-order-id", json={"status": "sold"})
 
@@ -65,6 +67,7 @@ def test_patch_order_by_id_404_unknown_order_id(client):
     assert_that(response.get_json()["message"], contains_string("Order not found"))
 
 
+# Verifies unsupported status strings are rejected with a 400 response.
 def test_patch_order_by_id_400_invalid_status(client, created_order):
     order_id = created_order["order_id"]
 
@@ -74,6 +77,18 @@ def test_patch_order_by_id_400_invalid_status(client, created_order):
     assert_that(response.get_json()["message"], contains_string("Invalid status"))
 
 
+# Verifies non-string or invalid JSON status values are rejected with a 400 response.
+@pytest.mark.parametrize("status", [True, False, 1, 0, [], {}, None])
+def test_patch_order_by_id_400_invalid_status_types(client, created_order, status):
+    order_id = created_order["order_id"]
+
+    response = client.patch(f"/store/order/{order_id}", json={"status": status})
+
+    assert response.status_code == 400
+    assert_that(response.get_json()["message"], contains_string("Invalid status"))
+
+
+# Verifies a rejected PATCH should not mutate stored order state; currently blocked by a known defect.
 @pytest.mark.xfail(
     strict=True,
     reason="Known defect: invalid PATCH status mutates the stored order before validation fails.",
@@ -88,6 +103,7 @@ def test_patch_order_by_id_invalid_status_does_not_mutate_order(client, created_
     assert "status" not in petstore_app.orders[order_id]
 
 
+# Verifies a missing required status should return 400; currently blocked by a known defect.
 @pytest.mark.xfail(
     strict=True,
     reason="Known defect: PATCH /store/order/{order_id} raises KeyError for missing status instead of returning 400.",
