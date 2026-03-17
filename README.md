@@ -48,3 +48,18 @@ pytest -v --html=report.html
 - [ ] Extend and fix the 3 tests from [test_pet.py](test_pet.py#1). There are TODO instructions for each test listed in the file
 - [ ] Create the PATCH test for [test_store.py](test_store.py#1). There are TODO instructions for test along with optional tasks
 - [ ] Take note of any bugs you may have found
+
+**** API Testing Assessment ***
+
+Run tests
+
+pytest -v
+
+Enhancements implemented
+
+- Completed TODO test cases
+- Added negative test scenarios
+- Added edge case coverage
+- Implemented PATCH order test
+- Added schema validation using jsonschema
+- Documented discovered issues
