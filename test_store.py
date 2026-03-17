@@ -5,7 +5,6 @@ import schemas
 import api_helpers
 from hamcrest import assert_that, contains_string, is_
 
-
 '''
 TODO: Finish this test by...
 1) Creating a function to test the PATCH request /store/order/{order_id}
