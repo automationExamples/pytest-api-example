@@ -53,7 +53,7 @@ TODO: Finish this test by...
 2) Parameterizing the test for any edge cases
 '''
 
-@pytest.mark.parametrize("pet_id", [("3")])
+@pytest.mark.parametrize("pet_id", [("3"), ("4"), ("5")])
 def test_get_by_id_404(pet_id):
     # TODO...
     test_endpoint = f"/pets/{pet_id}"

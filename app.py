@@ -24,9 +24,6 @@ order_model = api.model('Order', {
 })
 
 order_update_model = api.model('OrderUpdate', {
-    'order_id': fields.Integer(required=True, description='Pet Order ID'),
-    'name': fields.String(required=True, description='The pet name'),
-    'type': fields.String(required=True, description='The pet type', enum=PET_TYPE),
     'status': fields.String(description='The pet order status', enum=PET_STATUS)
 })
 
@@ -50,17 +47,17 @@ pets = [
     }
 ]
 
-orders = [
-    {
-        'order_id': 0, 'name': 'snowball', 'type': 'cat', 'status': 'available'
-    },
-    {
-        'order_id': 1, 'name': 'ranger', 'type': 'dog', 'status': 'pending'
-    },
-    {
-        'order_id': 2, 'name': 'flippy', 'type': 'fish', 'status': 'available'
-    }
-]
+orders = {}
+i = 0
+
+for pet in pets:
+    order = {}
+    if pet['status'] != 'sold':
+        order['pet_id'] = pet['id']
+        order['status'] = pet['status']
+        orders[i] = order
+        i = i+1
+
 
 '''
 Pet Namespace
@@ -115,8 +112,17 @@ class PetFindByStatus(Resource):
         if status:
             filtered_pets = [pet for pet in pets if pet['status'] == status]
             return filtered_pets
-        
+
 # Store Namespace
+@store_ns.route('/')
+class OrderList(Resource):
+    @store_ns.doc('list_orders')
+    @store_ns.marshal_list_with(order_update_model)
+    def get(self):
+        """List all Orders"""
+        return orders
+
+####################################
 @store_ns.route('/order')
 class OrderResource(Resource):
     @store_ns.doc('place_order')
@@ -145,36 +151,23 @@ class OrderResource(Resource):
         return order_data, 201
 
 @store_ns.route('/order/<int:order_id>')
-@store_ns.response(201, 'Order updated')
 @store_ns.response(404, 'Order not found')
 @store_ns.response(400, 'Invalid status')
 @store_ns.param('order_id', 'The order identifier')
 class OrderUpdateResource(Resource):
     @store_ns.doc('update_order')
     @store_ns.expect(order_update_model)
-
-    #############
-    # @store_ns.doc('list_orders')
-    # @store_ns.marshal_list_with(order_update_model)
-    # def get(self):
-    #     """List all orders"""
-    #     return orders
-    #############
-
     def patch(self, order_id):
         """Update an existing order"""
-        # if order_id not in orders:
-        #     api.abort(404, "Order not found")
-        search_value = order_id
-        key_to_check = 'order_id'
-        check_if_exist = any(d.get(key_to_check) == search_value for d in orders)
-        if check_if_exist:
-            pass
-        else:
+        print(type(order_id))
+        print(orders.values())
+        if order_id not in orders:
             api.abort(404, "Order not found")
 
         update_data = request.json
+        print(update_data)
         order = orders[order_id]
+        print(order)
         pet_id = order['pet_id']
         pet = next((pet for pet in pets if pet['id'] == pet_id), None)
 
@@ -196,6 +189,7 @@ class OrderUpdateResource(Resource):
 
 
         return {"message": "Order and pet status updated successfully"}
+
 
 if __name__ == '__main__':
     app.run(debug=True)
