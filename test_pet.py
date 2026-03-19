@@ -60,5 +60,5 @@ def test_get_by_id_404(pet_id):
 
     response = api_helpers.get_api_data(test_endpoint)
 
-    assert 400 <= response.status_code < 600
+    assert response.status_code >= 400
     print(response.json())

@@ -47,6 +47,7 @@ pets = [
     }
 ]
 
+# Creates a dict of orders for testing api for items in orders list
 orders = {}
 i = 0
 

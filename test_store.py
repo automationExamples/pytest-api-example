@@ -14,7 +14,7 @@ TODO: Finish this test by...
 '''
 
 
-@pytest.mark.parametrize("order_id, status", [("1","available")])
+@pytest.mark.parametrize("order_id, status", [(1,"available")])
 # TODO...
 def test_patch_order_by_id(order_id, status):
     test_endpoint = f"/store/order/{order_id}"
@@ -26,7 +26,9 @@ def test_patch_order_by_id(order_id, status):
     print(f"Response: {response.content}")
     
     assert response.status_code == 200
+    validate(instance=response.json(), schema=schemas.order)
     assert_that(response.text, contains_string("Order and pet status updated successfully"))
+    
 
 
 

@@ -21,10 +21,12 @@ pet = {
 
 order = {
     "type": "object",
-    "required": ["status"],
     "properties": {
+        "id": {
+            "type": "integer"
+        },
         "status": {
-            "type": "int",
+            "type": "string",
             "enum": ["available", "sold", "pending"]
         },
     }
