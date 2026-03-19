@@ -24,7 +24,7 @@ order_model = api.model('Order', {
 })
 
 order_update_model = api.model('OrderUpdate', {
-    'status': fields.String(description='The pet status', enum=PET_STATUS)
+    'status': fields.String(description='The pet order status', enum=PET_STATUS)
 })
 
 # Namespaces
@@ -47,7 +47,18 @@ pets = [
     }
 ]
 
+# Creates a dict of orders for testing api for items in orders list
 orders = {}
+i = 0
+
+for pet in pets:
+    order = {}
+    if pet['status'] != 'sold':
+        order['pet_id'] = pet['id']
+        order['status'] = pet['status']
+        orders[i] = order
+        i = i+1
+
 
 '''
 Pet Namespace
@@ -102,13 +113,23 @@ class PetFindByStatus(Resource):
         if status:
             filtered_pets = [pet for pet in pets if pet['status'] == status]
             return filtered_pets
-        
+
 # Store Namespace
+@store_ns.route('/')
+class OrderList(Resource):
+    @store_ns.doc('list_orders')
+    @store_ns.marshal_list_with(order_update_model)
+    def get(self):
+        """List all Orders"""
+        return orders
+
+####################################
 @store_ns.route('/order')
 class OrderResource(Resource):
     @store_ns.doc('place_order')
     @store_ns.expect(order_model)
     @store_ns.marshal_with(order_model, code=201)
+
     def post(self):
         """Place a new order"""
         order_data = api.payload
@@ -130,7 +151,7 @@ class OrderResource(Resource):
         orders[order_id] = order_data
         return order_data, 201
 
-@store_ns.route('/order/<string:order_id>')
+@store_ns.route('/order/<int:order_id>')
 @store_ns.response(404, 'Order not found')
 @store_ns.response(400, 'Invalid status')
 @store_ns.param('order_id', 'The order identifier')
@@ -139,11 +160,15 @@ class OrderUpdateResource(Resource):
     @store_ns.expect(order_update_model)
     def patch(self, order_id):
         """Update an existing order"""
+        print(type(order_id))
+        print(orders.values())
         if order_id not in orders:
             api.abort(404, "Order not found")
 
         update_data = request.json
+        print(update_data)
         order = orders[order_id]
+        print(order)
         pet_id = order['pet_id']
         pet = next((pet for pet in pets if pet['id'] == pet_id), None)
 
@@ -165,6 +190,7 @@ class OrderUpdateResource(Resource):
 
 
         return {"message": "Order and pet status updated successfully"}
+
 
 if __name__ == '__main__':
     app.run(debug=True)
