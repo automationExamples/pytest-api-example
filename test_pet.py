@@ -4,43 +4,43 @@ import schemas
 import api_helpers
 from hamcrest import assert_that, contains_string, is_
 
-'''
-TODO: Finish this test by...
-1) Troubleshooting and fixing the test failure
-The purpose of this test is to validate the response matches the expected schema defined in schemas.py
-'''
 def test_pet_schema():
-    test_endpoint = "/pets/1"
+    #store the endpoint path
+    test_endpoint = "/pets/1" 
+    #stores the respnse
+    response = api_helpers.get_api_data(test_endpoint) 
+
+    assert response.status_code == 200
+    #comparing response against the schema
+    validate(instance=response.json(), schema=schemas.pet) 
+
+    #parameterize data for three statuses
+@pytest.mark.parametrize("status", ["available", "pending", "sold"]) 
+def test_find_by_status_200(status):
+    test_endpoint = "/pets/findByStatus" 
+    params = {
+        "status": status 
+    }
+
+    #store the response body by callig the api
+    response = api_helpers.get_api_data(test_endpoint, params) 
+
+    assert_that(response.status_code, is_(200))
+
+    response_body = response.json()
+
+    #loop through the list of pets
+    for pet in response_body: 
+        #check the status and assert aginst the status
+        assert_that(pet["status"], is_(status)) 
+         #validate schema for each pet 
+        validate(instance=pet, schema=schemas.pet)
+
+
+@pytest.mark.parametrize("pet_id", [99999, -1, 0, "abc"])
+def test_get_by_id_404(pet_id):
+    test_endpoint = f"/pets/{pet_id}"
 
     response = api_helpers.get_api_data(test_endpoint)
 
-    assert response.status_code == 200
-
-    # Validate the response schema against the defined schema in schemas.py
-    validate(instance=response.json(), schema=schemas.pet)
-
-'''
-TODO: Finish this test by...
-1) Extending the parameterization to include all available statuses
-2) Validate the appropriate response code
-3) Validate the 'status' property in the response is equal to the expected status
-4) Validate the schema for each object in the response
-'''
-@pytest.mark.parametrize("status", [("available")])
-def test_find_by_status_200(status):
-    test_endpoint = "/pets/findByStatus"
-    params = {
-        "status": status
-    }
-
-    response = api_helpers.get_api_data(test_endpoint, params)
-    # TODO...
-
-'''
-TODO: Finish this test by...
-1) Testing and validating the appropriate 404 response for /pets/{pet_id}
-2) Parameterizing the test for any edge cases
-'''
-def test_get_by_id_404():
-    # TODO...
-    pass
+    assert_that(response.status_code, is_(404))     #Response is returning 200 for the pet id=0, it should be 404. This is a bug.
