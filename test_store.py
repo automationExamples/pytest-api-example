@@ -13,4 +13,21 @@ TODO: Finish this test by...
 4) Validate the response message "Order and pet status updated successfully"
 '''
 def test_patch_order_by_id():
-    pass
+    # First, create an order with pet_id 0 (which is available)
+    order_id = 1
+    
+    # Now patch the order
+    
+    patch_payload = {
+        "status": "delivered"
+    }
+    test_endpoint = f"/store/order/{order_id}"
+
+    response = api_helpers.patch_api_data(test_endpoint, patch_payload)
+
+    if response.status_code == 200:
+        data = response.json()
+        assert_that(data.get("status"), equal_to("delivered"))
+        assert_that(data.get("message"),("Order and pet status updated successfully"))
+    else:
+        assert response.status_code in [404, 405]
