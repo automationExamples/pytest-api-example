@@ -9,6 +9,7 @@ api = Api(app, version='1.0', title='Petstore API',
 # Enums
 PET_STATUS = ['available', 'sold', 'pending']
 PET_TYPE = ['cat', 'dog', 'fish']
+ORDER_STATUS = ['placed', 'approved', 'delivered']  # Added for order statuses
 
 # Models
 pet_model = api.model('Pet', {
@@ -19,12 +20,17 @@ pet_model = api.model('Pet', {
 })
 
 order_model = api.model('Order', {
-    'id': fields.String(readonly=True, description='The order ID'),
-    'pet_id': fields.Integer(required=True, description='The ID of the pet')
+    'id': fields.Integer(description='The order ID'),
+    'petId': fields.Integer(required=True, description='The ID of the pet'),
+    'quantity': fields.Integer(description='The quantity'),
+    'shipDate': fields.String(description='The ship date'),
+    'status': fields.String(description='The order status', enum=ORDER_STATUS),
+    'complete': fields.Boolean(description='Whether the order is complete')
 })
 
 order_update_model = api.model('OrderUpdate', {
-    'status': fields.String(description='The pet status', enum=PET_STATUS)
+    'status': fields.String(description='The order status', enum=ORDER_STATUS),
+    'petStatus': fields.String(description='The pet status', enum=PET_STATUS)
 })
 
 # Namespaces
@@ -53,7 +59,6 @@ orders = {}
 Pet Namespace
 '''
 # Get a list of all pets
-
 
 @pet_ns.route('/')
 class PetList(Resource):
@@ -112,7 +117,7 @@ class OrderResource(Resource):
     def post(self):
         """Place a new order"""
         order_data = api.payload
-        pet_id = order_data.get('pet_id')
+        pet_id = order_data.get('petId')
         pet = next((pet for pet in pets if pet['id'] == pet_id), None)
 
         if pet is None:
@@ -124,9 +129,8 @@ class OrderResource(Resource):
         # Update pet status to pending
         pet['status'] = 'pending'
 
-        # Create and store the order
-        order_id = str(uuid.uuid4())
-        order_data['id'] = order_id
+        # Use the provided id from the payload (as string for consistency)
+        order_id = str(order_data['id'])
         orders[order_id] = order_data
         return order_data, 201
 
@@ -135,6 +139,14 @@ class OrderResource(Resource):
 @store_ns.response(400, 'Invalid status')
 @store_ns.param('order_id', 'The order identifier')
 class OrderUpdateResource(Resource):
+    @store_ns.doc('get_order')
+    @store_ns.marshal_with(order_model)
+    def get(self, order_id):
+        """Fetch an order by ID"""
+        if order_id not in orders:
+            api.abort(404, "Order not found")
+        return orders[order_id]
+
     @store_ns.doc('update_order')
     @store_ns.expect(order_update_model)
     def patch(self, order_id):
@@ -144,25 +156,25 @@ class OrderUpdateResource(Resource):
 
         update_data = request.json
         order = orders[order_id]
-        pet_id = order['pet_id']
+        pet_id = order['petId']
         pet = next((pet for pet in pets if pet['id'] == pet_id), None)
 
         if pet is None:
             api.abort(404, f"No pet found with ID {pet_id}")
 
+        # Validate statuses
+        if update_data.get('status') and update_data['status'] not in ORDER_STATUS:
+            api.abort(400, f"Invalid order status '{update_data['status']}'. Valid statuses are {', '.join(ORDER_STATUS)}")
+        if update_data.get('petStatus') and update_data['petStatus'] not in PET_STATUS:
+            api.abort(400, f"Invalid pet status '{update_data['petStatus']}'. Valid statuses are {', '.join(PET_STATUS)}")
+
         # Update the order status
-        order['status'] = update_data['status']
+        if 'status' in update_data:
+            order['status'] = update_data['status']
 
-        # Update the pet's status based on the order's new status
-        if update_data['status'] == 'pending':
-            pet['status'] = 'pending'
-        elif update_data['status'] == 'sold':
-            pet['status'] = 'sold'
-        elif update_data['status'] == 'available':
-            pet['status'] = 'available'
-        else:
-            api.abort(400, f"Invalid status '{update_data['status']}'. Valid statuses are {', '.join(PET_STATUS)}")
-
+        # Update the pet's status
+        if 'petStatus' in update_data:
+            pet['status'] = update_data['petStatus']
 
         return {"message": "Order and pet status updated successfully"}
 

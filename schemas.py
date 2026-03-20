@@ -1,20 +1,11 @@
 pet = {
     "type": "object",
-    "required": ["name", "type"],
     "properties": {
-        "id": {
-            "type": "integer"
-        },
-        "name": {
-            "type": "integer"
-        },
-        "type": {
-            "type": "string",
-            "enum": ["cat", "dog", "fish"]
-        },
-        "status": {
-            "type": "string",
-            "enum": ["available", "sold", "pending"]
-        },
-    }
+        "id": {"type": ["integer", "string"]},
+        "name": {"type": "string"},  # Changed from integer to string
+        "status": {"type": "string"},
+        "photoUrls": {"type": "array"},
+        "tags": {"type": "array"}
+    },
+    "required": ["name", "status"]
 }
