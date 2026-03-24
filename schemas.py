@@ -6,8 +6,8 @@ pet = {
             "type": "integer"
         },
         "name": {
-            "type": "integer"
-        },
+            "type": "string" 
+        }, # fix: was integer
         "type": {
             "type": "string",
             "enum": ["cat", "dog", "fish"]
@@ -16,5 +16,12 @@ pet = {
             "type": "string",
             "enum": ["available", "sold", "pending"]
         },
+    }
+}
+order_patch_success = {
+    "type": "object",
+    "required": ["message"],
+    "properties": {
+        "message": {"type": "string"}
     }
 }

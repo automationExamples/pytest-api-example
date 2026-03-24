@@ -6,7 +6,7 @@ app = Flask(__name__)
 api = Api(app, version='1.0', title='Petstore API',
           description='A simple Petstore API')
 
-# Enums
+# Enumscls
 PET_STATUS = ['available', 'sold', 'pending']
 PET_TYPE = ['cat', 'dog', 'fish']
 
