@@ -6,7 +6,7 @@ pet = {
             "type": "integer"
         },
         "name": {
-            "type": "integer"
+            "type": "string" # I changed this from integer to string. I am getting this error: jsonschema.exceptions.ValidationError: 'ranger' is not of type 'integer'
         },
         "type": {
             "type": "string",
