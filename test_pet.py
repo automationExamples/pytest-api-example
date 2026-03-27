@@ -37,8 +37,10 @@ def test_find_by_status_200(status):
     assert response.status_code == 200
 
     pets = response.json()
+    assert isinstance(pets, list)
+    assert all(pet["status"] == status for pet in pets)
+
     for pet in pets:
-        assert_that(pet["status"], is_(status))
         validate(instance=pet, schema=schemas.pet)
 
 
@@ -47,12 +49,13 @@ TODO: Finish this test by...
 1) Testing and validating the appropriate 404 response for /pets/{pet_id}
 2) Parameterizing the test for any edge cases
 '''
-def test_get_by_id_404():
-@pytest.mark.parametrize("pet_id", [3, 99,  9999])
+
+@pytest.mark.parametrize("pet_id", [3, 99, 999999])
 def test_get_by_id_404(pet_id):
     test_endpoint = f"/pets/{pet_id}"
 
     response = api_helpers.get_api_data(test_endpoint)
 
     assert response.status_code == 404
-    assert_that(response.text, contains_string(f"Pet with id {pet_id} not found"))
+    json_body = response.json()
+    assert_that(json_body.get("message", ""), contains_string(f"Pet with ID {pet_id} not found"))
