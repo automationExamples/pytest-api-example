@@ -1,5 +1,7 @@
 __pycache__
 .pytest_cache
+.venv/
+.python-version
 test_scratch.py
 pet_scratch.py
 store_scratch.py

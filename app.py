@@ -98,7 +98,7 @@ class PetFindByStatus(Resource):
         """Find pets by status"""
         status = request.args.get('status')
         if status not in PET_STATUS:
-            api.abort(400, 'Invalid pet status {status}')
+            api.abort(400, f'Invalid pet status {status}')
         if status:
             filtered_pets = [pet for pet in pets if pet['status'] == status]
             return filtered_pets
@@ -150,18 +150,13 @@ class OrderUpdateResource(Resource):
         if pet is None:
             api.abort(404, f"No pet found with ID {pet_id}")
 
-        # Update the order status
-        order['status'] = update_data['status']
-
-        # Update the pet's status based on the order's new status
-        if update_data['status'] == 'pending':
-            pet['status'] = 'pending'
-        elif update_data['status'] == 'sold':
-            pet['status'] = 'sold'
-        elif update_data['status'] == 'available':
-            pet['status'] = 'available'
-        else:
+        # Validate status before updating
+        if update_data['status'] not in PET_STATUS:
             api.abort(400, f"Invalid status '{update_data['status']}'. Valid statuses are {', '.join(PET_STATUS)}")
+
+        # Update the order and pet status
+        order['status'] = update_data['status']
+        pet['status'] = update_data['status']
 
 
         return {"message": "Order and pet status updated successfully"}
